@@ -1,0 +1,69 @@
+name: NekoKernel Build
+
+on:
+  push:
+    branches:
+      - "*"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: buildjet-64vcpu-ubuntu-2204
+
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+
+      - name: Set build date
+        run: echo "DATE=$(date +'%Y-%m-%d_%H-%M-%S')" >> $GITHUB_ENV
+
+      ###############################################
+      # 🔥 TOOLCHAIN CACHE + CCACHE CACHE
+      ###############################################
+      - name: Cache toolchains + ccache
+        uses: buildjet/cache@v4
+        with:
+          path: |
+            clang
+            arm-linux-androideabi-4.9
+            aarch64-linux-android-4.9
+            ~/.ccache
+          key: kernel-${{ runner.os }}-${{ hashFiles('build.sh') }}
+          restore-keys: |
+            kernel-${{ runner.os }}-
+
+      ###############################################
+      # 🔥 Minimal dependencies only
+      ###############################################
+      - name: Install minimal dependencies
+        run: |
+          sudo apt update -y
+          sudo apt install -y gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi ccache
+
+      ###############################################
+      # 🔥 Setup ccache for build
+      ###############################################
+      - name: Configure ccache
+        run: |
+          mkdir -p ~/.ccache
+          echo "max_size = 5.0G" > ~/.ccache/ccache.conf
+          ccache -s || true
+
+      ###############################################
+      # 🔥 Build
+      ###############################################
+      - name: Make build.sh executable
+        run: chmod +x build.sh
+
+      - name: Build NekoKernel
+        run: ./build.sh
+
+      ###############################################
+      # 🔥 Upload artifact
+      ###############################################
+      - name: Upload NekoKernel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NekoKernel-${{ env.DATE }}
+          path: release/*.zip
+          if-no-files-found: warn
