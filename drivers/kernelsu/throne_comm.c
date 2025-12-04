@@ -121,7 +121,7 @@ bool ksu_throne_comm_load_state(void)
 		goto put_task;
 	}
 	cb->func = do_load_throne_state;
-	task_work_add(tsk, cb, TWA_RESUME);
+	task_work_add(tsk, cb, true);
 
 put_task:
 	put_task_struct(tsk);
@@ -145,7 +145,7 @@ void ksu_throne_comm_save_state(void)
 		goto put_task;
 	}
 	cb->func = do_save_throne_state;
-	task_work_add(tsk, cb, TWA_RESUME);
+	task_work_add(tsk, cb, true);
 
 put_task:
 	put_task_struct(tsk);
@@ -265,7 +265,7 @@ void ksu_uid_exit(void)
 		goto put_task;
 	}
 	cb->func = do_save_throne_state;
-	task_work_add(tsk, cb, TWA_RESUME);
+	task_work_add(tsk, cb, true);
 
 put_task:
 	put_task_struct(tsk);
