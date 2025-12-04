@@ -100,16 +100,6 @@ build() {
 
     echo "[OK] Build finished in ${ELAPSED}s"
 
-    RELEASE_DIR="$KERNEL/release"
-    mkdir -p "$RELEASE_DIR"
-
-    BUILD_DATE=$(date '+%Y-%m-%d_%H-%M-%S')
-    ZIPFILE="$RELEASE_DIR/NekoKernel-$DEVICE-$BUILD_DATE.zip"
-
-    cd "$ANYKERNEL"
-    7z a -mx9 "$ZIPFILE" * -x!*.zip >/dev/null
-
-    echo "[OK] Created ZIP: $ZIPFILE"
 }
 
 ########################################
