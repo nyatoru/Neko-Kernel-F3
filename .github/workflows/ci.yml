@@ -1,4 +1,4 @@
-name: NekoKernel Build
+name: NekoKernel Build (BuildJet)
 
 on:
   push:
@@ -17,50 +17,36 @@ jobs:
       - name: Set build date
         run: echo "DATE=$(date +'%Y-%m-%d_%H-%M-%S')" >> $GITHUB_ENV
 
-      ###############################################
-      # 🔥 TOOLCHAIN CACHE + CCACHE CACHE
-      ###############################################
       - name: Cache toolchains + ccache
         uses: buildjet/cache@v4
         with:
           path: |
             clang
-            arm-linux-androideabi-4.9
-            aarch64-linux-android-4.9
             ~/.ccache
           key: kernel-${{ runner.os }}-${{ hashFiles('build.sh') }}
           restore-keys: |
-            kernel-${{ runner.os }}-
+            kernel-${{ runner.os }}-${{ hashFiles('build.sh') }}
 
-      ###############################################
-      # 🔥 Minimal dependencies only
-      ###############################################
       - name: Install minimal dependencies
         run: |
-          sudo apt update -y
-          sudo apt install --no-install-recommends -y gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi ccache
-
-      ###############################################
-      # 🔥 Configure ccache
-      ###############################################
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            gcc-aarch64-linux-gnu \
+            gcc-arm-linux-gnueabi \
+            ccache
+            
       - name: Configure ccache
         run: |
           mkdir -p ~/.ccache
           echo "max_size = 5.0G" > ~/.ccache/ccache.conf
           ccache -s || true
 
-      ###############################################
-      # 🔥 Build
-      ###############################################
       - name: Make build.sh executable
         run: chmod +x build.sh
 
-      - name: Build NekoKernel
+      - name: Build Kernel
         run: ./build.sh
 
-      ###############################################
-      # 🔥 Upload AnyKernel Folder (NO ZIP)
-      ###############################################
       - name: Upload AnyKernel Folder
         uses: actions/upload-artifact@v4
         with:
