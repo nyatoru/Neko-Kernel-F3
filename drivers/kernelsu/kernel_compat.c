@@ -9,7 +9,7 @@
 #include "klog.h" // IWYU pragma: keep
 #include "kernel_compat.h"
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0) ||                           \
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0) ||						   \
 	defined(CONFIG_IS_HW_HISI) || defined(CONFIG_KSU_ALLOWLIST_WORKAROUND)
 #include <linux/key.h>
 #include <linux/errno.h>
@@ -40,10 +40,10 @@ static int install_session_keyring(struct key *keyring)
 
 struct file *ksu_filp_open_compat(const char *filename, int flags, umode_t mode)
 {
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0) ||                           \
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0) ||						   \
 	defined(CONFIG_IS_HW_HISI) || defined(CONFIG_KSU_ALLOWLIST_WORKAROUND)
 	if (init_session_keyring != NULL && !current_cred()->session_keyring &&
-	    (current->flags & PF_WQ_WORKER)) {
+		(current->flags & PF_WQ_WORKER)) {
 		pr_info("installing init session keyring for older kernel\n");
 		install_session_keyring(init_session_keyring);
 	}
@@ -52,9 +52,9 @@ struct file *ksu_filp_open_compat(const char *filename, int flags, umode_t mode)
 }
 
 ssize_t ksu_kernel_read_compat(struct file *p, void *buf, size_t count,
-			       loff_t *pos)
+				   loff_t *pos)
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 0) ||                          \
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 0) ||						  \
 	defined(KSU_OPTIONAL_KERNEL_READ)
 	return kernel_read(p, buf, count, pos);
 #else
@@ -70,7 +70,7 @@ ssize_t ksu_kernel_read_compat(struct file *p, void *buf, size_t count,
 ssize_t ksu_kernel_write_compat(struct file *p, const void *buf, size_t count,
 				loff_t *pos)
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 0) ||                          \
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 0) ||						  \
 	defined(KSU_OPTIONAL_KERNEL_WRITE)
 	return kernel_write(p, buf, count, pos);
 #else
@@ -83,7 +83,7 @@ ssize_t ksu_kernel_write_compat(struct file *p, const void *buf, size_t count,
 #endif
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 8, 0) ||                           \
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 8, 0) ||						   \
 	defined(KSU_OPTIONAL_STRNCPY)
 long ksu_strncpy_from_user_nofault(char *dst, const void __user *unsafe_addr,
 				   long count)
@@ -123,27 +123,3 @@ long ksu_strncpy_from_user_nofault(char *dst, const void __user *unsafe_addr,
 	return ret;
 }
 #endif
-
-long ksu_copy_from_user_nofault(void *dst, const void __user *src, size_t size)
-{
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 8, 0)
-    return copy_from_user_nofault(dst, src, size);
-#else
-    // https://elixir.bootlin.com/linux/v5.8/source/mm/maccess.c#L205
-    long ret = -EFAULT;
-    mm_segment_t old_fs = get_fs();
-
-    set_fs(USER_DS);
-    // tweaked to use ksu_access_ok
-    if (ksu_access_ok(src, size)) {
-        pagefault_disable();
-        ret = __copy_from_user_inatomic(dst, src, size);
-        pagefault_enable();
-    }
-    set_fs(old_fs);
-
-    if (ret)
-        return -EFAULT;
-    return 0;
-#endif
-}
