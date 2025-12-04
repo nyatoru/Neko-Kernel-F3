@@ -38,7 +38,7 @@ jobs:
       - name: Install minimal dependencies
         run: |
           sudo apt update -y
-          sudo apt install -y gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi ccache
+          sudo apt install --no-install-recommends -y gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi ccache
 
       ###############################################
       # 🔥 Configure ccache
