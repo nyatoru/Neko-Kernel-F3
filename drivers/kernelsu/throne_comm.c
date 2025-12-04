@@ -9,6 +9,7 @@
 #include <linux/pid.h>
 #include <linux/version.h>
 
+#include <linux/sched/task.h>
 #include "klog.h"
 #include "throne_comm.h"
 #include "ksu.h"
