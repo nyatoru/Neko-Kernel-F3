@@ -41,7 +41,7 @@ jobs:
           sudo apt install -y gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi ccache
 
       ###############################################
-      # 🔥 Setup ccache for build
+      # 🔥 Configure ccache
       ###############################################
       - name: Configure ccache
         run: |
@@ -59,11 +59,11 @@ jobs:
         run: ./build.sh
 
       ###############################################
-      # 🔥 Upload artifact
+      # 🔥 Upload AnyKernel Folder (NO ZIP)
       ###############################################
-      - name: Upload NekoKernel artifact
+      - name: Upload AnyKernel Folder
         uses: actions/upload-artifact@v4
         with:
-          name: NekoKernel-${{ env.DATE }}
-          path: release/*.zip
-          if-no-files-found: warn
+          name: NekoKernel-AnyKernel-${{ env.DATE }}
+          path: AnyKernel/
+          if-no-files-found: error
