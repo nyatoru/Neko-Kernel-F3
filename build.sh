@@ -109,14 +109,6 @@ build() {
 check_and_wget "$CLANG" \
     "https://github.com/ZyCromerZ/Clang/releases/download/20.0.0git-20250129-release/Clang-20.0.0git-20250129.tar.gz"
 
-check_and_clone "$GCC_ARM" \
-    "https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9" \
-    "arm-linux-androideabi-4.9"
-
-check_and_clone "$GCC_AARCH64" \
-    "https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9" \
-    "aarch64-linux-android-4.9"
-
 export PATH="$CLANG/bin:$GCC_AARCH64/bin:$GCC_ARM/bin:$PATH"
 export ARCH=arm64
 export CROSS_COMPILE=aarch64-linux-gnu-
