@@ -18,6 +18,7 @@
 #include <crypto/sha.h>
 #endif
 
+#include <linux/sched/task.h>
 #include "dynamic_manager.h"
 #include "klog.h" // IWYU pragma: keep
 #include "manager.h"
