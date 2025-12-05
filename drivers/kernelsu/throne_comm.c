@@ -10,6 +10,7 @@
 #include <linux/version.h>
 
 #include "klog.h"
+#include <linux/sched/task.h>
 #include "throne_comm.h"
 #include "ksu.h"
 
