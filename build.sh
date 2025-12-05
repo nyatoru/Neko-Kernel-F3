@@ -40,16 +40,31 @@ check_and_wget() {
     local url="$2"
 
     if [ ! -d "$dir" ]; then
-        echo "[INFO] Downloading: $url"
+        echo "[INFO] Fetch: $url"
         mkdir -p "$dir"
         cd "$dir"
 
-        # ดึงชื่อไฟล์จริงจาก URL เช่น Clang-20.tar.zst
+        if [[ "$url" == *.txt ]]; then
+            echo "[INFO] TXT detected. Fetching real toolchain URL via curl..."
+
+            # อ่านบรรทัดแรกที่ไม่ว่าง
+            REAL_URL=$(curl -s "$url" | grep -v '^$' | head -n 1)
+
+            if [ -z "$REAL_URL" ]; then
+                echo "[ERROR] Failed to extract URL from TXT!"
+                exit 1
+            fi
+
+            echo "[INFO] Real toolchain URL: $REAL_URL"
+            url="$REAL_URL"
+        fi
+
         FILENAME=$(basename "$url")
 
+        echo "[INFO] Download: $FILENAME"
         wget -q -O "$FILENAME" "$url"
 
-        echo "[INFO] Extracting: $FILENAME"
+        echo "[INFO] Extract: $FILENAME"
 
         case "$FILENAME" in
             *.tar.gz|*.tgz)
@@ -69,15 +84,17 @@ check_and_wget() {
                 tar -xf "$FILENAME"
                 ;;
             *)
-                echo "[ERROR] Unknown archive format: $FILENAME"
+                echo "[ERROR] Unknown archive: $FILENAME"
                 exit 1
                 ;;
         esac
 
         rm -f "$FILENAME"
+
         cd "$KERNEL"
     fi
 }
+
 
 
 ########################################
@@ -138,7 +155,8 @@ build() {
 ########################################
 
 check_and_wget "$CLANG" \
-    "https://github.com/PurrrsLitterbox/LLVM-stable/releases/download/llvmorg-21.1.6/clang.tar.zst"
+  "https://raw.githubusercontent.com/PurrrsLitterbox/LLVM-weekly/refs/heads/main/latestlink.txt"
+
 
 export PATH="$CLANG/bin:$GCC_AARCH64/bin:$GCC_ARM/bin:$PATH"
 export ARCH=arm64
