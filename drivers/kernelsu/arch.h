@@ -59,7 +59,7 @@
 #endif
 
 #else
-#ifdef KSU_SHOULD_USE_NEW_TP
+#ifdef KSU_KPROBES_HOOK
 #error "Unsupported arch"
 #endif
 #endif

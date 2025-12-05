@@ -13,6 +13,7 @@
 #include "manager.h"
 #include "throne_tracker.h"
 #include "apk_sign.h"
+#include "kernel_compat.h"
 #include "dynamic_manager.h"
 #include "throne_comm.h"
 
@@ -38,7 +39,7 @@ static int uid_from_um_list(struct list_head *uid_list)
 	ssize_t nr;
 	int cnt = 0;
 
-	fp = filp_open(KSU_UID_LIST_PATH, O_RDONLY, 0);
+	fp = ksu_filp_open_compat(KSU_UID_LIST_PATH, O_RDONLY, 0);
 	if (IS_ERR(fp))
 		return -ENOENT;
 
@@ -55,7 +56,7 @@ static int uid_from_um_list(struct list_head *uid_list)
 		return -ENOMEM;
 	}
 
-	nr = kernel_read(fp, buf, size, &pos);
+	nr = ksu_kernel_read_compat(fp, buf, size, &pos);
 	filp_close(fp, NULL);
 	if (nr != size) {
 		pr_err("uid_list: short read %zd/%lld\n", nr, size);
@@ -212,7 +213,7 @@ struct apk_path_hash {
 	struct list_head list;
 };
 
-static struct list_head apk_path_hash_list;
+static struct list_head apk_path_hash_list = LIST_HEAD_INIT(apk_path_hash_list);
 
 struct my_dir_context {
 	struct dir_context ctx;
@@ -233,6 +234,7 @@ struct my_dir_context {
 #define FILLDIR_ACTOR_CONTINUE 0
 #define FILLDIR_ACTOR_STOP -EINVAL
 #endif
+
 FILLDIR_RETURN_TYPE my_actor(struct dir_context *ctx, const char *name,
 							 int namelen, loff_t off, u64 ino,
 							 unsigned int d_type)
@@ -279,9 +281,8 @@ FILLDIR_RETURN_TYPE my_actor(struct dir_context *ctx, const char *name,
 		data->depth = my_ctx->depth - 1;
 		list_add_tail(&data->list, my_ctx->data_path_list);
 	} else {
-		if ((namelen == 8) &&
-		    (strncmp(name, "base.apk", namelen) == 0)) {
-			struct apk_path_hash *pos;
+		if ((namelen == 8) && (strncmp(name, "base.apk", namelen) == 0)) {
+			struct apk_path_hash *pos, *n;
 #if LINUX_VERSION_CODE < KERNEL_VERSION(4, 8, 0)
 			unsigned int hash = full_name_hash(dirpath, strlen(dirpath));
 #else
@@ -308,18 +309,32 @@ FILLDIR_RETURN_TYPE my_actor(struct dir_context *ctx, const char *name,
 				crown_manager(dirpath, my_ctx->private_data, 0);
 				*my_ctx->stop = 1;
 			}
+
+			struct apk_path_hash *apk_data = kzalloc(sizeof(*apk_data), GFP_ATOMIC);
+			if (apk_data) {
+				apk_data->hash  = hash;
+				apk_data->exists = true;
+				list_add_tail(&apk_data->list, &apk_path_hash_list);
+			}
+
+			if (is_manager_apk(dirpath)) {
+				// Manager found, clear APK cache list
+				list_for_each_entry_safe(pos, n, &apk_path_hash_list, list) {
+					list_del(&pos->list);
+					kfree(pos);
+				}
+			}
 		}
 	}
 
 	return FILLDIR_ACTOR_CONTINUE;
 }
 
-static void search_manager(const char *path, int depth, struct list_head *uid_data)
+void search_manager(const char *path, int depth, struct list_head *uid_data)
 {
 	int i, stop = 0;
 	struct list_head data_path_list;
 	INIT_LIST_HEAD(&data_path_list);
-	INIT_LIST_HEAD(&apk_path_hash_list);
 	unsigned long data_app_magic = 0;
 	
 	// Initialize APK cache list
@@ -347,7 +362,7 @@ static void search_manager(const char *path, int depth, struct list_head *uid_da
 			struct file *file;
 
 			if (!stop) {
-				file = filp_open(pos->dirpath, O_RDONLY | O_NOFOLLOW, 0);
+				file = ksu_filp_open_compat(pos->dirpath, O_RDONLY | O_NOFOLLOW, 0);
 				if (IS_ERR(file)) {
 					pr_err("Failed to open directory: %s, err: %ld\n",
 						   pos->dirpath, PTR_ERR(file));
@@ -384,11 +399,12 @@ static void search_manager(const char *path, int depth, struct list_head *uid_da
 		}
 	}
 
-	// clear apk_path_hash_list unconditionally
-	pr_info("search manager: cleanup!\n");
+	// Remove stale cached APK entries
 	list_for_each_entry_safe (pos, n, &apk_path_hash_list, list) {
-		list_del(&pos->list);
-		kfree(pos);
+		if (!pos->exists) {
+			list_del(&pos->list);
+			kfree(pos);
+		}
 	}
 }
 
@@ -437,7 +453,7 @@ void track_throne(bool prune_only)
 	}
 
 	{
-		fp = filp_open(SYSTEM_PACKAGES_LIST_PATH, O_RDONLY, 0);
+		fp = ksu_filp_open_compat(SYSTEM_PACKAGES_LIST_PATH, O_RDONLY, 0);
 		if (IS_ERR(fp)) {
 			pr_err("%s: open " SYSTEM_PACKAGES_LIST_PATH " failed: %ld\n", __func__, PTR_ERR(fp));
 			return;
@@ -445,13 +461,13 @@ void track_throne(bool prune_only)
 
 		for (;;) {
 			ssize_t count =
-				kernel_read(fp, &chr, sizeof(chr), &pos);
+				ksu_kernel_read_compat(fp, &chr, sizeof(chr), &pos);
 			if (count != sizeof(chr))
 				break;
 			if (chr != '\n')
 				continue;
 
-			count = kernel_read(fp, buf, sizeof(buf),
+			count = ksu_kernel_read_compat(fp, buf, sizeof(buf),
 							&line_start);
 			struct uid_data *data =
 				kzalloc(sizeof(struct uid_data), GFP_ATOMIC);

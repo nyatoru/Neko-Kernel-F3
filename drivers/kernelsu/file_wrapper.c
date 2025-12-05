@@ -72,7 +72,7 @@ static int ksu_wrapper_iterate (struct file *fp, struct dir_context *dc) {
 	struct file* orig = data->orig;
 	return orig->f_op->iterate(orig, dc);
 }
-#endif 
+#endif
 
 // int (*readdir) (struct file *, void *, filldir_t);
 #if LINUX_VERSION_CODE < KERNEL_VERSION(3, 11, 0) && !defined(KSU_HAS_ITERATE_DIR)
@@ -320,7 +320,7 @@ static int ksu_wrapper_fadvise(struct file *fp, loff_t off1, loff_t off2, int fl
 
 static int ksu_wrapper_release(struct inode *inode, struct file *filp) {
 	ksu_delete_file_wrapper(filp->private_data);
-    return 0;
+	return 0;
 }
 
 struct ksu_file_wrapper* ksu_create_file_wrapper(struct file* fp) {
