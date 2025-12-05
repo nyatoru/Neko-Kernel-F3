@@ -20,6 +20,7 @@
 #include "selinux/selinux.h"
 #include "util.h"
 #include "ksud.h"
+#include "kernel_compat.h"
 
 // Tracepoint registration count management
 // == 1: just us
@@ -261,9 +262,9 @@ int ksu_handle_init_mark_tracker(const char __user **filename_user)
 	fn = (const char __user *)addr;
 
 	memset(path, 0, sizeof(path));
-	ret = strncpy_from_user_nofault(path, fn, sizeof(path));
+	ret = ksu_strncpy_from_user_nofault(path, fn, sizeof(path));
 	if (ret < 0 && try_set_access_flag(addr)) {
-		ret = strncpy_from_user_nofault(path, fn, sizeof(path));
+		ret = ksu_strncpy_from_user_nofault(path, fn, sizeof(path));
 		pr_info("ksu_handle_init_mark_tracker: %ld\n", ret);
 	}
 
