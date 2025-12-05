@@ -40,14 +40,45 @@ check_and_wget() {
     local url="$2"
 
     if [ ! -d "$dir" ]; then
+        echo "[INFO] Downloading: $url"
         mkdir -p "$dir"
         cd "$dir"
-        wget -q -O clang.tar.gz "$url"
-        tar -zxf clang.tar.gz
-        rm -f clang.tar.gz
+
+        # ดึงชื่อไฟล์จริงจาก URL เช่น Clang-20.tar.zst
+        FILENAME=$(basename "$url")
+
+        wget -q -O "$FILENAME" "$url"
+
+        echo "[INFO] Extracting: $FILENAME"
+
+        case "$FILENAME" in
+            *.tar.gz|*.tgz)
+                tar -zxf "$FILENAME"
+                ;;
+            *.tar.xz)
+                tar -Jxf "$FILENAME"
+                ;;
+            *.tar.zst|*.tar.zstd)
+                if command -v unzstd >/dev/null 2>&1; then
+                    unzstd "$FILENAME" --stdout | tar xf -
+                else
+                    zstd --decompress "$FILENAME" --stdout | tar xf -
+                fi
+                ;;
+            *.tar)
+                tar -xf "$FILENAME"
+                ;;
+            *)
+                echo "[ERROR] Unknown archive format: $FILENAME"
+                exit 1
+                ;;
+        esac
+
+        rm -f "$FILENAME"
         cd "$KERNEL"
     fi
 }
+
 
 ########################################
 # Build Kernel
@@ -107,7 +138,7 @@ build() {
 ########################################
 
 check_and_wget "$CLANG" \
-    "https://github.com/ZyCromerZ/Clang/releases/download/20.0.0git-20250129-release/Clang-20.0.0git-20250129.tar.gz"
+    "https://github.com/PurrrsLitterbox/LLVM-stable/releases/download/llvmorg-21.1.6/clang.tar.zst"
 
 export PATH="$CLANG/bin:$GCC_AARCH64/bin:$GCC_ARM/bin:$PATH"
 export ARCH=arm64
