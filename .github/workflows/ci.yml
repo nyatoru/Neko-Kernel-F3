@@ -47,9 +47,22 @@ jobs:
       - name: Build Kernel
         run: ./build.sh
 
-      - name: Upload AnyKernel Folder
-        uses: actions/upload-artifact@v4
-        with:
-          name: NekoKernel-AnyKernel-${{ env.DATE }}
-          path: AnyKernel/
-          if-no-files-found: error
+      - name: Pack kernel for Telegram
+        run: |
+          cd AnyKernel
+          zip -r9 ../Neko-Kernel-${{ github.run_number }}.zip . -x ".git/*" ".gitignore"
+          cd ..
+
+      - name: Upload to Telegram
+        env:
+           BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+           CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+           SHORT_SHA=$(echo "${GITHUB_SHA}" | cut -c1-7)
+           COMMIT_URL="https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"           
+           curl -s -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendDocument" \
+           -F chat_id="${CHAT_ID}" \
+           -F document=@Neko-Kernel-${{ github.run_number }}.zip \
+           -F caption="🐱 Neko Kernel F3 (alioth)
+           Commit: ${SHORT_SHA}
+           🔗 ${COMMIT_URL}"
