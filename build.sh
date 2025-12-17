@@ -151,6 +151,23 @@ build() {
 
 }
 
+Patch_KPM() {
+    cd out/arch/arm64/boot
+    curl -LSs "https://raw.githubusercontent.com/ShirkNeko/SukiSU_patch/refs/heads/main/kpm/patch_linux" -o patch
+    chmod +x patch
+    ./patch
+
+    if [ $? -eq 0 ]; then
+        rm -f Image
+        mv oImage Image
+        echo "Image file repair complete"
+    else
+        echo "KPM Patch Failed, Use Original Image"
+    fi
+
+    cd ../../../../
+}
+
 ########################################
 # Toolchains
 ########################################
@@ -172,3 +189,4 @@ export KBUILD_BUILD_HOST="neko-kernel"
 OUT="out"
 
 build
+Patch_KPM
