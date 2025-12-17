@@ -134,7 +134,9 @@ build() {
         LLVM=1 \
         LLVM_IAS=1 \
         2>&1 | tee build.log
-
+    
+    Patch_KPM
+    
     cp "$OUT/arch/arm64/boot/Image" "$IMG"
     find "$OUT/arch/arm64/boot/dts" -name '*.dtb' -exec cat {} + > "$DTB"
 
@@ -149,6 +151,23 @@ build() {
 
     echo "[OK] Build finished in ${ELAPSED}s"
 
+}
+
+Patch_KPM() {
+    cd out/arch/arm64/boot
+    curl -LSs "https://raw.githubusercontent.com/ShirkNeko/SukiSU_patch/refs/heads/main/kpm/patch_linux" -o patch
+    chmod +x patch
+    ./patch
+
+    if [ $? -eq 0 ]; then
+        rm -f Image
+        mv oImage Image
+        echo "Image file repair complete"
+    else
+        echo "KPM Patch Failed, Use Original Image"
+    fi
+
+    cd ../../../../
 }
 
 ########################################
