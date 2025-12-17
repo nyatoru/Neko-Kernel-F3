@@ -116,8 +116,9 @@ build() {
     mkdir -p "$ANYKERNEL"
 
     make O="$OUT" \
-         "${DEVICE}_defconfig" \
-         vendor/xiaomi/sm8250-common.config
+        CC="clang" \
+        "${DEVICE}_defconfig" \
+        vendor/xiaomi/sm8250-common.config
 
     make -j"$(nproc)" \
         O="$OUT" \
