@@ -134,7 +134,9 @@ build() {
         LLVM=1 \
         LLVM_IAS=1 \
         2>&1 | tee build.log
-
+    
+    Patch_KPM
+    
     cp "$OUT/arch/arm64/boot/Image" "$IMG"
     find "$OUT/arch/arm64/boot/dts" -name '*.dtb' -exec cat {} + > "$DTB"
 
@@ -189,4 +191,3 @@ export KBUILD_BUILD_HOST="neko-kernel"
 OUT="out"
 
 build
-Patch_KPM
